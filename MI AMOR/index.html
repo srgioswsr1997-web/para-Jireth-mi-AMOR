@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universo de Jireth - Nuestro Primer Mes</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #01010a; font-family: 'Georgia', serif; color: white; }
+        
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #443300 0%, #01010a 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 1000; transition: opacity 1s;
+        }
+        #btn-entrar {
+            padding: 15px 40px; border: 2px solid #ffcc00; background: transparent;
+            color: #ffcc00; font-size: 1.2rem; cursor: pointer; border-radius: 50px;
+            box-shadow: 0 0 20px #ffcc00; text-transform: uppercase; letter-spacing: 2px;
+            text-shadow: 0 0 5px #ffcc00;
+        }
+
+        .frase-flotante {
+            position: absolute; color: #ffffff;
+            font-size: 1.1rem; font-weight: bold; pointer-events: none; white-space: nowrap;
+            text-shadow: 0 0 10px #ffcc00, 0 0 20px #ff0055;
+            z-index: 5;
+        }
+
+        #texto-amor {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 85%; max-width: 450px; background: rgba(15, 10, 0, 0.95);
+            padding: 25px; border-radius: 20px; border: 2px solid #ffcc00;
+            text-align: center; backdrop-filter: blur(10px); z-index: 100;
+            max-height: 60vh; overflow-y: auto; display: none;
+            box-shadow: 0 0 40px rgba(255, 204, 0, 0.7);
+        }
+        h2 { color: #ffcc00; text-shadow: 0 0 10px #ffcc00; }
+        p { font-size: 0.95rem; line-height: 1.6; color: #fff; }
+        #btn-cerrar {
+            padding: 10px 20px; border: 1px solid #ffcc00; background: #221100;
+            color: white; cursor: pointer; border-radius: 10px; margin-top: 10px;
+        }
+
+        .click-heart {
+            position: absolute; color: #00ffff; font-size: 1.8rem; pointer-events: none;
+            animation: clickHeartFade 1s ease-out forwards; z-index: 200;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        @keyframes clickHeartFade {
+            0% { transform: scale(1) translateY(0); opacity: 1; }
+            100% { transform: scale(2) translateY(-80px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <h1 style="color:white; margin-bottom: 30px; text-align: center; font-weight: 200;">Para la mujer más linda de este mundo...</h1>
+        <button id="btn-entrar">ENTRAR Y ESCUCHAR</button>
+    </div>
+
+    <audio id="musica" loop>
+        <source src="jireth.aac" type="audio/aac">
+        Tu navegador no soporta el audio.
+    </audio>
+
+    <div id="texto-amor">
+        <h2>JIRETH: VIVO POR TI</h2>
+        <p>
+            <b>Feliz aniversario de nuestro primer mes. ❤️</b><br><br>
+            Quiero decirte que aunque nuestra historia acaba de empezar, tengo muchas expectativas para ambos. Lo más importante es crear nuestro futuro hogar a pasitos pequeños pero seguros, porque cuando te veo, miro a la mujer más linda de este mundo.<br><br>
+            Espero lo mejor para esta historia que iniciamos. Luchemos juntos, tratemos de entendernos y así podremos seguir a nuestro paraíso o infierno (sabes a lo que me refiero, ¿verdad? 😏), pero juntos, mi muñequita hermosa.<br><br>
+            No olvides que sin ti no podré existir yo, nunca lo olvides. Así que un simple "Te Amo" no me es suficiente.
+        </p>
+        <button id="btn-cerrar">Cerrar Nota</button>
+    </div>
+
+    <div id="frases-container"></div>
+    <div id="click-hearts-container"></div>
+
+    <script type="module">
+        import * as THREE from 'https://cdn.skypack.dev/three@0.136.0';
+        import { OrbitControls } from 'https://cdn.skypack.dev/three@0.136.0/examples/jsm/controls/OrbitControls.js';
+
+        let scene, camera, renderer, galaxy, heartSun, controls, raycaster, mouse;
+        const frasesElements = [];
+        const musica = document.getElementById('musica');
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
+            camera.position.set(0, 30, 80);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // 1. CORAZÓN AMARILLO (SOL)
+            const heartGroup = new THREE.Group();
+            const x = 0, y = 0;
+            const heartShape = new THREE.Shape();
+            heartShape.moveTo( x + 5, y + 5 );
+            heartShape.bezierCurveTo( x + 5, y + 5, x + 4, y, x, y );
+            heartShape.bezierCurveTo( x - 6, y, x - 6, y + 7,x - 6, y + 7 );
+            heartShape.bezierCurveTo( x - 6, y + 11, x - 3, y + 15.4, x + 5, y + 19 );
+            heartShape.bezierCurveTo( x + 12, y + 15.4, x + 16, y + 11, x + 16, y + 7 );
+            heartShape.bezierCurveTo( x + 16, y + 7, x + 16, y, x + 10, y );
+            heartShape.bezierCurveTo( x + 7, y, x + 5, y + 5, x + 5, y + 5 );
+
+            const geometry = new THREE.ShapeGeometry( heartShape );
+            const material = new THREE.MeshBasicMaterial( { color: 0xffcc00 } );
+            const mesh = new THREE.Mesh( geometry, material );
+            mesh.scale.set(0.6, 0.6, 0.6);
+            mesh.rotation.z = Math.PI;
+            mesh.position.y = 5;
+            mesh.name = "corazonCentral";
+            heartGroup.add( mesh );
+
+            const sunLight = new THREE.PointLight(0xffcc00, 10, 150);
+            heartGroup.add(sunLight);
+
+            const loader = new THREE.TextureLoader();
+            loader.load('https://threejs.org/examples/textures/lensflare/lensflare0.png', (texture) => {
+                const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true, color: 0xffcc00, blending: THREE.AdditiveBlending });
+                const glow = new THREE.Sprite(spriteMaterial);
+                glow.scale.set(35, 35, 1);
+                heartGroup.add(glow);
+            });
+
+            heartSun = heartGroup;
+            scene.add(heartSun);
+
+            // 2. GALAXIA ROJA Y AZUL
+            const starCount = 20000;
+            const geo = new THREE.BufferGeometry();
+            const pos = [];
+            const colors = [];
+            for (let i = 0; i < starCount; i++) {
+                const angle = 0.07 * i;
+                const r = 0.5 * angle + (Math.random() * 5);
+                pos.push(r * Math.cos(angle), (Math.random() - 0.5) * 6, r * Math.sin(angle));
+                const color = new THREE.Color();
+                color.setHSL(Math.random() > 0.5 ? 0.98 : 0.55, 1, 0.5);
+                colors.push(color.r, color.g, color.b);
+            }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            galaxy = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.3, vertexColors: true, blending: THREE.AdditiveBlending }));
+            scene.add(galaxy);
+
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.5;
+
+            createFloatingText();
+            animate();
+        }
+
+        function createFloatingText() {
+            const container = document.getElementById('frases-container');
+            const textos = [
+                "TE EXTRAÑO ❤️", "ERES MI TODO 😍", "RESPIRO POR TI 🥰", "VIVO POR TI ♾️", "MIS OJOS BRILLAN POR TI ✨",
+                "MI OXIGENO ❤️", "ERES MI UNIVERSO 🌌", "MI LUZ 💡", "MI NIÑA LINDA 🥰", "MI PRECIOSA MUÑEQUITA 🧸",
+                "TE DESEO 🔥", "ME GUSTAS 😏", "TE QUIERO BASTANTE 💯", "TE AMO MUCHO ❤️", "TE QUIERO EN MI VIDA ♾️",
+                "TE NECESITO SIEMPRE 🥰", "ME ENCANTAN TUS GESTOS 😄", "ME ENCANTA TU SONRISA 😁", "ME GUSTA TU 👀",
+                "ERES MI BABOSA XD 🤪", "ME DERRITES 🫠", "QUIERO SER TUYO 💖", "¿ME AMAS MUCHO? ❤️",
+                "BERU Y YO TE DECIMOS LA MEJOR MAMA 🐶", "MI NIÑA INTELIGENTE 🧠", "ME TIENES LOCO 🤪",
+                "ERES MIA, SOLO MIA 🔒", "AMO LA CAFEINA DE TUS OJOS 👀☕", "ERES MUY HERMOSA ✨",
+                "ENDULZAS MI VIDA 🍬", "QUIERO TODO CONTIGO ♾️", "APROVECHAME 😉🔥"
+            ];
+            
+            textos.forEach((t, i) => {
+                const el = document.createElement('div');
+                el.className = 'frase-flotante';
+                el.innerText = t;
+                container.appendChild(el);
+                frasesElements.push({
+                    element: el,
+                    angle: (i / textos.length) * Math.PI * 2,
+                    radius: 40 + Math.random() * 15,
+                    speed: 0.0012 + Math.random() * 0.0008,
+                    y: (Math.random() - 0.5) * 20
+                });
+            });
+        }
+
+        function updateText() {
+            frasesElements.forEach(f => {
+                f.angle += f.speed;
+                const v = new THREE.Vector3(f.radius * Math.cos(f.angle), f.y, f.radius * Math.sin(f.angle));
+                v.project(camera);
+                f.element.style.left = (v.x * 0.5 + 0.5) * window.innerWidth + 'px';
+                f.element.style.top = (-v.y * 0.5 + 0.5) * window.innerHeight + 'px';
+                f.element.style.opacity = v.z < 1 ? 1 : 0;
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            heartSun.scale.setScalar(1 + Math.sin(Date.now()*0.002)*0.1);
+            galaxy.rotation.y += 0.0002;
+            controls.update();
+            updateText();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('click', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            
+            const intersects = raycaster.intersectObjects(scene.children, true);
+            if(intersects.length > 0) {
+                document.getElementById('texto-amor').style.display = 'block';
+                musica.play(); // Asegura que suene al interactuar
+            } else {
+                const heart = document.createElement('div');
+                heart.className = 'click-heart';
+                heart.innerText = '💙';
+                heart.style.left = e.clientX + 'px';
+                heart.style.top = e.clientY + 'px';
+                document.getElementById('click-hearts-container').appendChild(heart);
+                setTimeout(() => heart.remove(), 1000);
+            }
+        });
+
+        init();
+
+        document.getElementById('btn-entrar').onclick = () => {
+            document.getElementById('overlay').style.opacity = '0';
+            setTimeout(() => document.getElementById('overlay').remove(), 1000);
+            musica.play(); // Inicia la música de Headphones
+        };
+        document.getElementById('btn-cerrar').onclick = () => document.getElementById('texto-amor').style.display = 'none';
+
+    </script>
+</body>
+</html>
